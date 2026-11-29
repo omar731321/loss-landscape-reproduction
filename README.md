@@ -1,103 +1,12 @@
-# Visualizing the Loss Landscape of Neural Networks
+# Visualizing the Loss Landscape of Neural Nets — Reproduction
 
-## Project Overview
+This repository contains a PyTorch reproduction of selected experiments from the paper:
 
-This project presents a scaled reproduction of the paper
-"Visualizing the Loss Landscape of Neural Nets"
-(Li et al., NeurIPS 2018).
+> Hao Li, Zheng Xu, Gavin Taylor, Christoph Studer and Tom Goldstein. [Visualizing the Loss Landscape of Neural Nets](https://arxiv.org/abs/1712.09913). NeurIPS, 2018.
 
-The main objective is to investigate how network depth
-and skip connections affect the loss landscape,
-optimization, and classification performance of neural
-networks.
+The project investigates the effects of network depth and skip connections on loss landscapes and optimization performance using CIFAR-10.
 
-## Original Paper
-
-- Title: Visualizing the Loss Landscape of Neural Nets
-- Authors: Hao Li, Zheng Xu, Gavin Taylor,
-  Christoph Studer, and Tom Goldstein
-- Published: NeurIPS 2018
-- Paper: https://arxiv.org/abs/1712.09913
-
-## Experimental Setup
-
-- Framework: PyTorch
-- Dataset: CIFAR-10
-- Architectures:
-  - ResNet-20 with skip connections
-  - ResNet-20 without skip connections
-  - ResNet-56 with skip connections
-  - ResNet-56 without skip connections
-- Random seeds: 42, 123, 2026
-- Training epochs: 50
-- Batch size: 128
-- Optimizer: SGD with Nesterov momentum
-- Initial learning rate: 0.1
-- Momentum: 0.9
-- Weight decay: 0.0005
-
-A total of 12 models were trained across four
-architectural configurations and three random seeds.
-
-Loss landscapes were generated using filter-wise
-normalization and a fixed subset of 2,048 training images.
-
-## Repository Structure
-
-```text
-loss-landscape-reproduction/
-├── Loss_Landscape_Final.ipynb
-├── models/
-├── results/
-├── landscapes/
-├── figures/
-├── requirements.txt
-└── README.md
-```
-
-- `models/`: Trained model weights
-- `results/`: Training histories and statistical results
-- `landscapes/`: Saved loss landscape matrices
-- `figures/`: Generated experimental figures
-
-## Main Results
-
-Test accuracy across three random seeds
-(mean ± standard deviation):
-
-| Architecture | Test Accuracy (%) |
-|---|---:|
-| ResNet-20 with skip | 90.77 ± 0.13 |
-| ResNet-20 without skip | 89.17 ± 0.28 |
-| ResNet-56 with skip | 92.06 ± 0.22 |
-| ResNet-56 without skip | 81.48 ± 1.83 |
-
-The results show that increasing network depth improves
-test accuracy when skip connections are present, while
-removing skip connections leads to significantly worse
-observed performance in the deeper architecture.
-
-## Loss Landscape Visualization
-
-![Loss Landscape Comparison](figures/landscape_comparison_seed42.png)
-
-## Effect of Network Depth
-
-![Landscape Metrics](figures/landscape_metrics.png)
-
-![Accuracy Comparison](figures/accuracy_comparison.png)
-
-## Validation Experiments
-
-Two additional experiments were conducted:
-
-- Evaluation dataset-size sensitivity.
-- Random direction sensitivity.
-
-These experiments investigate the robustness of the
-observed loss landscape properties.
-
-## Installation
+## Setup
 
 Install the required dependencies:
 
@@ -105,40 +14,113 @@ Install the required dependencies:
 pip install -r requirements.txt
 ```
 
+The implementation supports local execution and Google Colab. A GPU is required for training and landscape computation, while existing results can be visualized using a CPU.
+
+## Experimental Setup
+
+- **Dataset:** CIFAR-10
+- **Architectures:** ResNet-20 and ResNet-56, with and without skip connections
+- **Epochs:** 50
+- **Batch size:** 128
+- **Optimizer:** SGD with Nesterov momentum
+- **Learning rate:** 0.1
+- **Learning rate milestones:** 25, 40
+- **Momentum:** 0.9
+- **Weight decay:** 0.0005
+- **Random seeds:** 42, 123, 2026
+
+A total of 12 models were trained using Google Colab and an NVIDIA RTX 4060 Laptop GPU.
+
+## Pre-trained Models
+
+The `models/` directory contains the trained model weights, including BatchNorm buffers.
+
+After defining the network architecture in the notebook, a model can be loaded using:
+
+```python
+model = ResNet(depth=56, use_skip=True)
+
+model.load_state_dict(torch.load(
+    "models/resnet56_skip_seed42.pth",
+    map_location="cpu",
+    weights_only=True
+))
+
+model.eval()
+```
+
+## Loss Landscape Visualization
+
+Loss surfaces are generated along two filter-normalized random directions around the trained parameters.
+
+- Perturbation range: [-1, 1]
+- Main grid resolution: 51 × 51
+- Alternative grid resolution: 21 × 21
+- Evaluation dataset: 2,048 unaugmented training images
+
+The computed surfaces are stored in `.npz` files.
+
+### 2D Loss Contours
+
+![2D Loss Landscapes](figures/landscape_comparison_seed42.png)
+
+### 3D Loss Surfaces
+
+![3D Loss Landscapes](figures/landscape_3d_seed42.png)
+
+Displayed loss values are capped at 10 for visualization.
+
+## Experimental Results
+
+Test accuracy reported as mean ± standard deviation across three seeds:
+
+| Architecture | Test Accuracy (%) |
+|---|---:|
+| ResNet-20 | 90.77 ± 0.13 |
+| ResNet-20-noshort | 89.17 ± 0.28 |
+| ResNet-56 | 92.06 ± 0.22 |
+| ResNet-56-noshort | 81.48 ± 1.83 |
+
+![Accuracy Comparison](figures/accuracy_comparison.png)
+
+![Landscape Metrics](figures/landscape_metrics.png)
+
+Additional experiments evaluate dataset-size sensitivity and random direction sensitivity.
+
+The results support the original paper's qualitative findings within a reduced experimental setting.
+
+## Repository Structure
+
+```text
+├── Loss_Landscape_Final.ipynb
+├── models/
+├── landscapes/
+├── results/
+├── figures/
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
 ## Running the Notebook
 
-Open `Loss_Landscape_Final.ipynb` from the repository
-directory.
+Open `Loss_Landscape_Final.ipynb` from the repository directory.
 
 The notebook supports two execution modes:
 
-- `reuse`: Regenerates the analysis and figures using
-  the provided experimental artifacts.
-- `compute`: Generates missing experimental artifacts.
-  A GPU is required for expensive computations.
+- `MODE = "reuse"` — Regenerate analysis and figures using existing experimental results.
+- `MODE = "compute"` — Generate missing experimental artifacts using a GPU.
 
-The default mode is `reuse`.
+The default mode is `reuse`, which has been tested in Google Colab and Visual Studio Code. Full computation from scratch using the final notebook has not been retested.
 
-The reuse workflow was tested locally and in Google
-Colab. Full computation from scratch using the final
-organized notebook has not been retested.
+## Citation
 
-## Limitations
-
-This project uses a reduced training schedule, two network
-depths, three training seeds, and two random direction
-pairs compared with the original study.
-
-Training and landscape computations were performed using
-Google Colab and a local NVIDIA RTX 4060 Laptop GPU.
-
-The visualized loss landscapes represent two-dimensional
-parameter-space slices rather than the complete
-high-dimensional loss surface.
-
-## Conclusion
-
-The experimental results support the original paper's
-qualitative finding that skip connections help deeper
-neural networks maintain smoother loss landscapes and
-improve optimization performance.
+```bibtex
+@inproceedings{visualloss,
+    title={Visualizing the Loss Landscape of Neural Nets},
+    author={Li, Hao and Xu, Zheng and Taylor, Gavin
+            and Studer, Christoph and Goldstein, Tom},
+    booktitle={Neural Information Processing Systems},
+    year={2018}
+}
+```
